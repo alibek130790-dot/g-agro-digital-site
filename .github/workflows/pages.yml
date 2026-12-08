@@ -1,0 +1,48 @@
+name: Deploy G-Agro Digital presentation
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "public-site/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - name: Check out public site
+        uses: actions/checkout@v6
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Block publication while contact placeholders remain
+        shell: bash
+        run: |
+          if grep -R -n -E 'ADD EMAIL BEFORE PUBLICATION|ДОБАВИТЬ EMAIL ПЕРЕД ПУБЛИКАЦИЕЙ|ADD PHONE OR REMOVE THIS FIELD|ДОБАВИТЬ ТЕЛЕФОН ИЛИ УДАЛИТЬ ПОЛЕ|ADD VERIFIED ADDRESS|ДОБАВИТЬ ПОДТВЕРЖДЁННЫЙ АДРЕС' public-site; then
+            echo "::error::Replace or remove every public contact placeholder before deployment."
+            exit 1
+          fi
+      - name: Upload static site
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: public-site
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
